@@ -17,7 +17,9 @@ export async function groupIds(g) {
   return ids;
 }
 // Annotaatiot: 1 elinvaihe, 9 sukupuoli, 12 kasvin fenologia, 22 havainnon todiste
-export const ANNO = { 2: "aikuinen", 3: "toukka", 4: "muna", 5: "nuori", 6: "kotelo", 7: "nuori", 8: "poikanen", 10: "naaras", 11: "koiras", 13: "kukkiva", 14: "hedelmöivä", 15: "nupulla", 21: "ei kukkia", 25: "uloste", 26: "jälki", 23: "sulka", 27: "luu", 28: "nahanluonti", 35: "rakennelma", 24: "eliö" };
+// iNaturalistin annotaatioarvot (term 1 elinvaihe, 9 sukupuoli, 12 kasvin vaihe, 22 havainnon todiste)
+export const ANNO = { 2: "aikuinen", 3: "kuoriutunut", 4: "kotelo", 5: "nymfi", 6: "toukka", 7: "muna", 8: "nuori", 10: "naaras", 11: "koiras", 13: "kukkiva", 14: "hedelmöivä", 15: "nupulla", 21: "ei kukkia", 23: "sulka", 24: "eliö", 25: "uloste", 26: "jälki", 27: "luu", 28: "nahanluonti", 29: "äkämä", 30: "muna", 31: "karva", 35: "rakennelma" };
+export const TERM = { stage: 1, sex: 9, plant: 12, evidence: 22 };
 const MONTHS = ["tammikuu","helmikuu","maaliskuu","huhtikuu","toukokuu","kesäkuu","heinäkuu","elokuu","syyskuu","lokakuu","marraskuu","joulukuu"];
 export const monthName = (m) => MONTHS[m - 1];
 
@@ -133,6 +135,23 @@ export async function photos(taxonId, { evidence, month } = {}) {
     if (all.length >= 12) break;
   }
   // vain havainnon ensimmäinen kuva: havainnoija valitsee sen yleensä parhaaksi
+  return all.flatMap((o) => (o.photos || []).slice(0, 1).map((p) => ({
+    url: bigPhoto(p.url), att: p.attribution, month: o.observed_on_details ? o.observed_on_details.month : null,
+    tags: annoText(o), place: placeShort(o), obsUrl: o.uri, license: p.license_code,
+  })));
+}
+
+// Opetustilan kuvat yhdellä annotaatiolla (esim. sukupuoli tai elinvaihe) ja/tai kuukausilla.
+// Ensin Euroopan suosituimmat, tarvittaessa kaikki tutkimustason havainnot.
+export async function annoPhotos(taxonId, { term, value, month, n = 6 } = {}) {
+  const base = { taxon_id: taxonId, photos: true, quality_grade: "research", per_page: Math.max(10, n * 2), order_by: "votes", locale: "fi", captive: false, place_id: PLACE_EU };
+  if (term) Object.assign(base, { term_id: term, term_value_id: value });
+  if (month) base.month = month;
+  let all = (await get("/observations", { ...base, popular: true })).results;
+  if (all.length < n) {
+    const more = (await get("/observations", base)).results;
+    all = all.concat(more.filter((o) => !all.some((x) => x.id === o.id)));
+  }
   return all.flatMap((o) => (o.photos || []).slice(0, 1).map((p) => ({
     url: bigPhoto(p.url), att: p.attribution, month: o.observed_on_details ? o.observed_on_details.month : null,
     tags: annoText(o), place: placeShort(o), obsUrl: o.uri, license: p.license_code,

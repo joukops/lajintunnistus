@@ -6,7 +6,7 @@ import { zoomable } from "./zoom.js";
 const GROUPS = [["kaikki", "Kaikki"], ["linnut", "Linnut"], ["nisakkaat", "Nisäkkäät"], ["matelijat", "Matelijat ja sammakot"], ["kalat", "Kalat"], ["hyonteiset", "Hyönteiset"], ["kasvit", "Kasvit"], ["sammalet", "Sammalet"], ["sienet", "Sienet"], ["jakalat", "Jäkälät"]];
 const GNAME = Object.fromEntries(GROUPS);
 const MODE = { kuva: "Kuva", aani: "Ääni", jalki: "Jäljet" };
-const HABITATS = ["Tuoreet metsät", "Lehdot", "Pientareet, pellot ja ojat", "Pihat", "Kalliot ja kuivat ympäristöt", "Ranta- ja vesikasvit", "Suokasvit"];
+const HABITATS = ["Metsät", "Lehdot", "Pientareet, pellot ja ojat", "Pihat", "Kalliot ja kuivat ympäristöt", "Ranta- ja vesikasvit", "Suokasvit"];
 const SEASONS = [["kevat", "Kevät", [3, 4, 5]], ["kesa", "Kesä", [6, 7, 8]], ["syksy", "Syksy", [9, 10, 11]], ["talvi", "Talvi", [12, 1, 2]]];
 const LOOKALIKES = [["kuha", "ahven"], ["metsäjänis", "rusakko"], ["kyy", "rantakäärme"], ["karhunputki", "koiranputki", "vuohenputki"], ["vesisiippa", "viiksisiippa"], ["poro", "metsäpeura"], ["kärppä", "lumikko"], ["harmaalokki", "selkälokki", "kalalokki"], ["naurulokki", "kalatiira"], ["laulujoutsen", "kyhmyjoutsen"], ["metsähanhi", "merihanhi", "tundrahanhi"], ["isokoskelo", "tukkakoskelo"], ["telkkä", "tukkasotka"], ["kanahaukka", "varpushaukka"], ["merikotka", "maakotka"], ["hiirihaukka", "ruskosuohaukka"], ["liro", "rantasipi"], ["taivaanvuohi", "lehtokurppa"], ["pajulintu", "tiltaltti"], ["peippo", "järripeippo"], ["varpunen", "pikkuvarpunen"], ["käpytikka", "harmaapäätikka", "pohjantikka"], ["kaakkuri", "kuikka"], ["haarapääsky", "räystäspääsky", "tervapääsky"], ["lohi", "taimen", "kirjolohi"], ["muikku", "siiat", "kuore (norssi)"], ["silakka", "salakka", "särki"], ["kissankello", "harakankello"], ["huopaohdake", "pelto-ohdake"], ["peltosaunio", "pihasaunio"], ["rauduskoivu", "hieskoivu"], ["harmaaleppä", "tervaleppä"], ["katinlieko", "riidenlieko"], ["suippumyrkkyseitikki", "suppilovahvero"], ["myrkkynääpikkä", "koivunkantosieni"], ["metsämyyrä", "peltomyyrä", "vesimyyrä"], ["minkki", "saukko"], ["norppa", "halli (harmaahylje)"], ["laulurastas", "punakylkirastas"], ["hiiripöllö", "viirupöllö"], ["helmipöllö", "varpuspöllö"], ["teeri", "metso"], ["sinisorsa", "jouhisorsa", "tavi"]];
 const LOOK = new Map();
@@ -94,8 +94,8 @@ async function loadExtraBirds() {
 // ---------- päivän kertaus ----------
 function dueCards(g, now = Date.now()) {
   return Object.entries(st().cards).filter(([k, c]) => {
-    const sp = BYID[k.split(":")[0]];
-    return sp && c.due <= now && inGroup(sp, g) && (sp.course || set().extraBirds);
+    const [id, mode] = k.split(":"), sp = BYID[id];
+    return sp && sp.modes.includes(mode) && c.due <= now && inGroup(sp, g) && (sp.course || set().extraBirds);
   }).sort((a, b) => a[1].due - b[1].due);
 }
 function unseen(g = "kaikki") { return active().filter((sp) => inGroup(sp, g) && !st().introduced[sp.id]); }
@@ -122,10 +122,10 @@ function route() {
   document.body.classList.remove("field-mode");
   const h = location.hash.slice(1) || "tanaan";
   const [view, arg] = h.split(/-(.+)/);
-  const tab = { tanaan: "tanaan", lajit: "lajit", laji: "lajit", kartta: "kartta", edistyminen: "edistyminen", asetukset: "edistyminen" }[view];
+  const tab = { tanaan: "tanaan", lajit: "lajit", laji: "lajit", opettele: "lajit", kartta: "kartta", edistyminen: "edistyminen", asetukset: "edistyminen" }[view];
   renderTabs(tab);
   window.scrollTo(0, 0);
-  ({ tanaan: viewToday, lajit: viewList, laji: () => viewSpecies(arg), kartta: () => viewMap(arg), edistyminen: viewProgress, asetukset: viewSettings, maasto: viewField, harjoitus: () => startSession(arg), tentti: viewExamStart }[view] || viewToday)();
+  ({ tanaan: viewToday, lajit: viewList, laji: () => viewSpecies(arg), opettele: () => viewTeach(arg), kartta: () => viewMap(arg), edistyminen: viewProgress, asetukset: viewSettings, maasto: viewField, harjoitus: () => startSession(arg), tentti: viewExamStart }[view] || viewToday)();
 }
 function renderTabs(on) {
   let bar = document.querySelector(".tabbar");
@@ -171,6 +171,7 @@ function viewToday() {
     <a class="btn" href="#harjoitus-paiva" ${total ? "" : 'aria-disabled="true"'}>${total ? "Aloita kertaus" : "Harjoittele silti"}</a>
     <p class="subhead">Pikaharjoitukset</p>
     <div class="tiles">
+      <a class="tile" href="#opettele" style="text-decoration:none;color:inherit"><b>Opetustila</b><span class="sm muted">Kuvat, tuntomerkit, koiras ja naaras</span></a>
       ${cnt("aani") ? `<a class="tile" href="#harjoitus-aani" style="text-decoration:none;color:inherit"><b>Äänet</b><span class="sm muted">${cnt("aani")} lajia</span></a>` : ""}
       ${cnt("jalki") ? `<a class="tile" href="#harjoitus-jalki" style="text-decoration:none;color:inherit"><b>Jäljet ja jätökset</b><span class="sm muted">${cnt("jalki")} lajia</span></a>` : ""}
       ${habitatN ? `<a class="tile" href="#harjoitus-elinymparisto" style="text-decoration:none;color:inherit"><b>Elinympäristöt</b><span class="sm muted">${habitatN} kasvia</span></a>` : ""}
@@ -308,7 +309,7 @@ function renderIntro(it) {
     <div class="hero" id="m">${spinner}</div>
     <div><h1>${esc(name(sp))}</h1><p class="lat">${esc(sp.sci)}</p></div>
     <div class="chips">${sp.modes.map((m) => `<span class="chip static">${MODE[m]}</span>`).join("")}${sp.sub ? `<span class="chip static">${esc(sp.sub)}</span>` : ""}</div>
-    ${sp.hint ? `<div class="card hint"><b>Tuntomerkit</b><p>${esc(sp.hint)}</p></div>` : ""}
+    ${featureList(sp).length ? `<div class="card hint"><b>Tuntomerkit</b>${featuresHtml(sp)}${sp.sex ? `<p class="sm"><b>Koiras:</b> ${esc(sp.sex.koiras)}<br><b>Naaras:</b> ${esc(sp.sex.naaras)}</p>` : ""}</div>` : ""}
     ${sp.tox ? `<p class="tox">${["", "Lievästi myrkyllinen", "Myrkyllinen", "Tappavan myrkyllinen"][sp.tox]}</p>` : ""}
     <div id="snd"></div>
     <button class="btn" id="ok">Selvä, kysy myöhemmin</button></div>`;
@@ -473,7 +474,7 @@ function finishSession() {
   app.innerHTML = `<div class="view fade-in"><h1>Hyvää työtä!</h1>
     <div class="card"><p class="verdict ok">${s.right} / ${s.answered} oikein</p><p class="sm muted">Väärin menneet tulevat pian uudelleen kertaukseen.</p></div>
     <p class="sm muted">Putki: ${store.streak()} päivää</p>
-    <a class="btn" href="#tanaan">Takaisin</a></div>`;
+    ${s.kind === "opettele" ? teachNextLinks(s.items[0].sp) : '<a class="btn" href="#tanaan">Takaisin</a>'}</div>`;
 }
 
 // ---------- tentti ----------
@@ -555,7 +556,8 @@ async function viewSpecies(id) {
     <div><h1>${esc(name(sp))}</h1><p class="lat">${esc(sp.sci)}</p><p class="xs muted">${esc(GNAME[sp.g])}${sp.sub ? " · " + esc(sp.sub) : ""} · ${esc(sp.rank)}${sp.course ? "" : " · lisälaji"}</p></div>
     <div class="chips">${cards.map(([m, c]) => `<span class="chip static">${MODE[m]}: ${srs.stage(c)}</span>`).join("")}</div>
     ${sp.tox ? `<p class="tox">${["", "Lievästi myrkyllinen", "Myrkyllinen", "Tappavan myrkyllinen"][sp.tox]}</p>` : ""}
-    ${sp.hint ? `<div class="card hint"><b>Tuntomerkit</b><p>${esc(sp.hint)}</p></div>` : ""}
+    <a class="btn" href="#opettele-${esc(sp.id)}">Opettele: kuvat ja tuntomerkit</a>
+    ${featureList(sp).length ? `<div class="card hint"><b>Tuntomerkit</b>${featuresHtml(sp)}${sp.sex ? `<p class="sm"><b>Koiras:</b> ${esc(sp.sex.koiras)}<br><b>Naaras:</b> ${esc(sp.sex.naaras)}</p>` : ""}</div>` : ""}
     ${look.length ? `<div class="card"><b>Sekoitettavat</b><div class="stack" style="margin-top:6px">${look.map((s) => `<a href="#laji-${esc(s.id)}"><b>${esc(name(s))}</b></a>${s.hint ? `<span class="sm muted">${esc(s.hint)}</span>` : ""}`).join("")}</div></div>` : ""}
     <div id="snd"></div>
     <div class="stack"><div class="row between"><h3>Kuvat</h3></div>
@@ -595,6 +597,129 @@ async function viewSpecies(id) {
     cleanup = () => map.remove();
   }
 }
+// ---------- opetustila ----------
+// Noin 10 hyvää kuvaa eri asuista ja kehitysvaiheista + tuntomerkit. Koiras/naaras-valitsin
+// lajeille, joilla sukupuolet eroavat selvästi (species.json: sex).
+const featureList = (sp) => (sp.features && sp.features.length ? sp.features : sp.hint ? [sp.hint] : []);
+const featuresHtml = (sp) => featureList(sp).length ? `<ul class="feats">${featureList(sp).map((f) => `<li>${esc(f)}</li>`).join("")}</ul>` : "";
+function teachSlots(sp, variant) {
+  const T = inat.TERM, g = sp.g, sex = !!sp.sex;
+  const SUMMER = "5,6,7", AUTUMN = "8,9,10", WINTER = "11,12,1,2,3";
+  if (variant === "koiras" || variant === "naaras") {
+    const v = variant === "koiras" ? 11 : 10, L = cap(variant);
+    if (g === "linnut") return [{ term: T.sex, value: v, n: 5, label: L }, { term: T.sex, value: v, month: "4,5,6", n: 2, label: L + ", pesimäaika" }, { term: T.sex, value: v, month: "7,8,9,10", n: 2, label: L + ", loppukesä ja syksy" }, { term: T.sex, value: v, month: WINTER, n: 2, label: L + ", talvi" }];
+    return [{ term: T.sex, value: v, n: 6, label: L }, { term: T.sex, value: v, month: SUMMER, n: 2, label: L + ", kesä" }, { term: T.sex, value: v, month: WINTER, n: 2, label: L + ", talvi" }];
+  }
+  if (variant === "nuori") return [{ term: T.stage, value: 8, n: 10, label: "Nuori" }];
+  const s = [{ curated: true, n: 3, label: "Valittu kuva" }];
+  const sexes = sex ? [{ term: T.sex, value: 11, n: 2, label: "Koiras" }, { term: T.sex, value: 10, n: 2, label: "Naaras" }] : [{ term: T.stage, value: 2, n: 2, label: "Aikuinen" }];
+  if (g === "linnut") s.push(...sexes, { term: T.stage, value: 8, n: 2, label: "Nuori" }, { month: SUMMER, n: 1, label: "Kesä" }, { month: WINTER, n: 1, label: "Talvi" });
+  else if (g === "nisakkaat") s.push(...sexes, { term: T.stage, value: 8, n: 2, label: "Nuori" }, { month: SUMMER, n: 1, label: "Kesä" }, { month: WINTER, n: 1, label: "Talvi" });
+  else if (g === "matelijat" || g === "kalat") s.push(...(sex ? sexes : []), { term: T.stage, value: 8, n: 2, label: "Nuori" }, { month: SUMMER, n: 2, label: "Kesä" });
+  else if (g === "hyonteiset") s.push(...(sex ? sexes : [{ term: T.stage, value: 2, n: 3, label: "Aikuinen" }]), { term: T.stage, value: 6, n: 2, label: "Toukka" }, { term: T.stage, value: 4, n: 1, label: "Kotelo" });
+  else if (g === "kasvit") s.push({ term: T.plant, value: 13, n: 3, label: "Kukkiva" }, { term: T.plant, value: 14, n: 2, label: "Hedelmät tai siemenet" }, { term: T.plant, value: 15, n: 1, label: "Nupulla" }, { term: T.plant, value: 21, n: 1, label: "Ilman kukkia" });
+  else s.push({ month: SUMMER, n: 3, label: "Kesä" }, { month: AUTUMN, n: 3, label: "Syksy" }, { month: WINTER, n: 1, label: "Talvi" });
+  return s;
+}
+async function teachPhotos(sp, taxonId, variant) {
+  const out = [], seen = new Set(), spare = [];
+  const add = (p, label) => { const k = photoKey(p.url); if (seen.has(k) || isBlocked(p)) return false; seen.add(k); out.push({ ...p, label }); return true; };
+  for (const sl of teachSlots(sp, variant)) {
+    let list = [];
+    try { list = sl.curated ? await inat.curatedPhotos(taxonId) : await inat.annoPhotos(taxonId, { term: sl.term, value: sl.value, month: sl.month, n: sl.n }); } catch { list = []; }
+    let got = 0;
+    for (const p of list) { if (got >= sl.n) { spare.push([p, sl.label]); continue; } if (add(p, sl.label)) got++; }
+  }
+  // täydennetään kymmeneen: ensin saman valinnan ylijäämät, sitten suosituimmat havainnot
+  for (const [p, l] of spare) { if (out.length >= 10) break; add(p, l); }
+  if (out.length < 10 && !variant) {
+    try { for (const p of await inat.photos(taxonId)) { if (out.length >= 10) break; add(p, ""); } } catch {}
+  }
+  return out.slice(0, 10);
+}
+function teachLabel(p) {
+  const tags = (p.tags || []).filter((t) => t !== "eliö" && !(p.label || "").toLowerCase().includes(t));
+  return [p.label, ...tags.map(cap), p.month ? cap(inat.monthName(p.month)) : "", p.place].filter(Boolean).join(" · ");
+}
+function teachOrder(sp) {
+  const g = set().group, inG = active().filter((s) => inGroup(s, g));
+  return inG.some((s) => s.id === sp.id) ? inG : active();
+}
+function teachNextLinks(sp) {
+  const order = teachOrder(sp), i = order.findIndex((s) => s.id === sp.id), next = order[(i + 1) % order.length];
+  return `<a class="btn" href="#opettele-${esc(next.id)}">Seuraava laji: ${esc(name(next))}</a><a class="btn alt" href="#opettele-${esc(sp.id)}">Takaisin lajiin ${esc(name(sp))}</a>`;
+}
+async function viewTeach(id, variant = "") {
+  if (!id) {
+    const pool = active().filter((s) => inGroup(s, set().group));
+    const first = pool.find((s) => !st().introduced[s.id]) || pool[0];
+    if (first) { location.replace("#opettele-" + first.id); return; }
+  }
+  const sp = BYID[id];
+  if (!sp) { app.innerHTML = `<div class="view"><div class="empty">Lajia ei löytynyt.</div><a class="btn alt" href="#lajit">Lajilistaan</a></div>`; return; }
+  const seq = routeSeq;
+  const order = teachOrder(sp), i = order.findIndex((s) => s.id === sp.id);
+  const prev = order[(i - 1 + order.length) % order.length], next = order[(i + 1) % order.length];
+  const segs = sp.sex ? [["", "Kaikki"], ["koiras", "Koiras"], ["naaras", "Naaras"]].concat(sp.g === "linnut" || sp.g === "nisakkaat" ? [["nuori", "Nuori"]] : []) : null;
+  const sexInfo = () => !sp.sex ? "" : variant
+    ? (sp.sex[variant] ? `<div class="sexbox on"><b>${cap(variant)}</b><p>${esc(sp.sex[variant])}</p></div>` : "")
+    : `<div class="sexpair"><div class="sexbox"><b>Koiras</b><p>${esc(sp.sex.koiras)}</p></div><div class="sexbox"><b>Naaras</b><p>${esc(sp.sex.naaras)}</p></div></div>`;
+  app.innerHTML = `<div class="view fade-in teach">
+    <div class="row between"><a class="back" href="#laji-${esc(sp.id)}">‹ Lajikortti</a><span class="xs muted">Opetustila · ${i + 1} / ${order.length}</span></div>
+    <div><h1>${esc(name(sp))}</h1><p class="lat">${esc(sp.sci)}</p><p class="xs muted">${esc(GNAME[sp.g])}${sp.sub ? " · " + esc(sp.sub) : ""}</p></div>
+    ${segs ? `<div class="seg" style="grid-template-columns:repeat(${segs.length},1fr)" role="radiogroup" aria-label="Sukupuoli ja ikä">${segs.map(([k, l]) => `<button type="button" role="radio" aria-checked="${k === variant}" class="${k === variant ? "on" : ""}" data-v="${k}">${l}</button>`).join("")}</div>` : ""}
+    <div class="carousel"><div class="hero stage" id="tm">${spinner}</div>
+      <button class="cnav prev" type="button" aria-label="Edellinen kuva">‹</button><button class="cnav next" type="button" aria-label="Seuraava kuva">›</button></div>
+    <div class="row between" style="align-items:start"><p class="sm" id="tcap"></p><span class="xs muted" id="tnum" style="white-space:nowrap"></span></div>
+    <div class="thumbs" id="tth"></div>
+    <div class="row between" style="align-items:start"><p class="xs muted grow" id="tatt"></p><button class="chip" id="tbad" type="button" hidden>Huono kuva</button></div>
+    <div class="card hint"><b>Tuntomerkit</b>${featuresHtml(sp)}${sexInfo()}</div>
+    ${sp.tox ? `<p class="tox">${["", "Lievästi myrkyllinen", "Myrkyllinen", "Tappavan myrkyllinen"][sp.tox]}</p>` : ""}
+    <div id="snd"></div>
+    <button class="btn" id="tq" type="button">Testaa itseäsi tällä lajilla</button>
+    <div class="row"><a class="btn alt grow" href="#opettele-${esc(prev.id)}">‹ ${esc(name(prev))}</a><a class="btn alt grow" href="#opettele-${esc(next.id)}">${esc(name(next))} ›</a></div>
+  </div>`;
+  app.querySelectorAll(".seg [data-v]").forEach((b) => b.onclick = () => { if (b.dataset.v !== variant) viewTeach(sp.id, b.dataset.v); });
+  document.getElementById("tq").onclick = () => {
+    if (!st().introduced[sp.id]) { st().introduced[sp.id] = store.today(); store.save(); }
+    startSession("opettele", sp.modes.map((m) => ({ sp, mode: m, grade: true, isNew: !st().cards[sp.id + ":" + m] })));
+  };
+  if (sp.modes.includes("aani") && !variant) mediaFor(sp, "aani").then((s) => { const box = document.getElementById("snd"); if (box && s && seq === routeSeq) mountPlayer(box, s); }).catch(() => {});
+  let t;
+  try { t = sp.taxonId ? { id: sp.taxonId } : await inat.taxon(sp); } catch { t = null; }
+  const stage = document.getElementById("tm");
+  if (!stage || seq !== routeSeq) return;
+  if (!t) { stage.innerHTML = '<p class="muted sm" style="padding:16px">Kuvia ei saatu ladattua. Tarkista verkkoyhteys.</p>'; return; }
+  const list = await teachPhotos(sp, t.id, variant);
+  if (seq !== routeSeq || !document.getElementById("tm")) return;
+  let cur = 0;
+  const show = (k) => {
+    if (!list.length) { stage.innerHTML = `<p class="muted sm" style="padding:16px">${variant ? "Tälle valinnalle ei löytynyt kuvia." : "Kuvia ei löytynyt."}</p>`; document.getElementById("tth").innerHTML = ""; document.getElementById("tbad").hidden = true; document.getElementById("tcap").textContent = ""; document.getElementById("tnum").textContent = ""; document.getElementById("tatt").textContent = ""; return; }
+    cur = (k + list.length) % list.length;
+    const p = list[cur];
+    stage.innerHTML = `<img src="${esc(p.url)}" alt="${esc(name(sp) + (p.label ? ", " + p.label.toLowerCase() : ""))}" referrerpolicy="no-referrer">`;
+    stage.querySelector("img").onerror = () => { list.splice(cur, 1); renderThumbs(); show(cur); };
+    document.getElementById("tcap").textContent = teachLabel(p);
+    document.getElementById("tnum").textContent = `${cur + 1} / ${list.length}`;
+    document.getElementById("tatt").textContent = p.att || "";
+    document.getElementById("tbad").hidden = false;
+    document.querySelectorAll("#tth button").forEach((b, j) => { b.classList.toggle("on", j === cur); if (j === cur) b.scrollIntoView({ block: "nearest", inline: "center" }); });
+  };
+  const renderThumbs = () => {
+    const th = document.getElementById("tth");
+    th.innerHTML = list.map((p, j) => `<button type="button" aria-label="Kuva ${j + 1}${p.label ? ": " + esc(p.label) : ""}"><img loading="lazy" src="${esc(p.url.replace("/large.", "/small."))}" alt="" referrerpolicy="no-referrer"></button>`).join("");
+    th.querySelectorAll("button").forEach((b, j) => b.onclick = () => show(j));
+  };
+  zoomable(stage, { onSwipe: (d) => show(cur + d) });
+  app.querySelector(".cnav.prev").onclick = () => show(cur - 1);
+  app.querySelector(".cnav.next").onclick = () => show(cur + 1);
+  document.getElementById("tbad").onclick = () => { if (!list[cur]) return; blockPhoto(list[cur]); list.splice(cur, 1); renderThumbs(); show(cur); toast("Kuvaa ei näytetä enää"); };
+  const onKey = (e) => { if (e.key === "ArrowLeft") show(cur - 1); else if (e.key === "ArrowRight") show(cur + 1); };
+  document.addEventListener("keydown", onKey);
+  cleanup = () => document.removeEventListener("keydown", onKey);
+  renderThumbs(); show(0);
+}
+
 function chartSvg(h) {
   const max = Math.max(1, ...h); const W = 300, H = 110, bw = 20, gap = (W - 12 * bw) / 13;
   const bars = h.map((v, i) => { const bh = Math.max(v ? 2 : 1, (v / max) * 80); const x = gap + i * (bw + gap); return `<rect x="${x}" y="${88 - bh}" width="${bw}" height="${bh}" rx="3" fill="${v ? "var(--spruce)" : "var(--chip)"}"><title>${inat.monthName(i + 1)}: ${v} havaintoa</title></rect><text x="${x + bw / 2}" y="104" text-anchor="middle" font-size="10" fill="var(--muted)">${MONTH_SHORT[i]}</text>`; }).join("");

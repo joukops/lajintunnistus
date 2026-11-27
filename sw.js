@@ -1,5 +1,5 @@
 // Offline-tuki: sovelluksen runko välimuistiin, kuvat ja äänet tallennetaan käytettäessä.
-const VERSION = "v4";
+const VERSION = "v5";
 const SHELL = ["./", "index.html", "css/app.css", "js/app.js", "js/inat.js", "js/srs.js", "js/store.js", "js/zoom.js", "data/species.json", "data/sounds.json", "data/taxa.json", "manifest.webmanifest", "icons/icon.svg"];
 const MEDIA_HOSTS = ["static.inaturalist.org", "inaturalist-open-data.s3.amazonaws.com", "xeno-canto.org", "tile.openstreetmap.org", "unpkg.com", "fonts.googleapis.com", "fonts.gstatic.com"];
 self.addEventListener("install", (e) => e.waitUntil(caches.open("shell-" + VERSION).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())));

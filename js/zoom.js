@@ -1,11 +1,12 @@
 // Kuvien zoomaus: kahden sormen nipistys, kaksoisnapautus ja vetäminen zoomattuna.
-// Käyttö: zoomable(containerElement) – kontin sisällä olevaa <img>-elementtiä zoomataan.
-export function zoomable(box) {
+// Käyttö: zoomable(containerElement, { onSwipe }) – kontin sisällä olevaa <img>-elementtiä zoomataan.
+// onSwipe(1 | -1) kutsutaan vaakapyyhkäisyllä, kun kuvaa ei ole zoomattu (kuvakaruselli).
+export function zoomable(box, { onSwipe } = {}) {
   if (!box || box.dataset.zoom) return;
   box.dataset.zoom = "1";
   box.classList.add("zoombox");
   const pts = new Map();
-  let scale = 1, tx = 0, ty = 0, start = null, lastTap = 0;
+  let scale = 1, tx = 0, ty = 0, start = null, lastTap = 0, swipe = null;
   const img = () => box.querySelector("img");
   const apply = (anim) => {
     const el = img(); if (!el) return;
@@ -22,6 +23,7 @@ export function zoomable(box) {
 
   box.addEventListener("pointerdown", (e) => {
     pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    swipe = pts.size === 1 && scale <= 1.01 ? { x: e.clientX, y: e.clientY } : null;
     if (pts.size === 2) { start = { d: dist(), s: scale, m: mid(), tx, ty }; box.setPointerCapture?.(e.pointerId); }
     else if (pts.size === 1) {
       start = { x: e.clientX, y: e.clientY, tx, ty, s: scale };
@@ -49,6 +51,11 @@ export function zoomable(box) {
     }
   });
   const end = (e) => {
+    if (swipe && onSwipe && e.type === "pointerup" && pts.size === 1 && scale <= 1.01) {
+      const dx = e.clientX - swipe.x, dy = e.clientY - swipe.y;
+      if (Math.abs(dx) > 45 && Math.abs(dx) > 1.5 * Math.abs(dy)) { lastTap = 0; onSwipe(dx < 0 ? 1 : -1); }
+    }
+    if (pts.size !== 1) swipe = null;
     pts.delete(e.pointerId);
     if (pts.size === 1) { const [p] = [...pts.values()]; start = { x: p.x, y: p.y, tx, ty, s: scale }; }
     else if (!pts.size) { start = null; if (scale < 1.05) reset(); }

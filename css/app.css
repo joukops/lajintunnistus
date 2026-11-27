@@ -150,3 +150,20 @@ label.field input, label.field select { font: inherit; padding: 10px 12px; borde
 .switch { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .switch input { width: 44px; height: 26px; accent-color: var(--spruce); }
 .tox { color: var(--bad); font-weight: 700; }
+
+/* opetustila */
+.carousel { position: relative; }
+.hero.stage { aspect-ratio: 4 / 3; background: #1b1f1c; }
+.hero.stage img { object-fit: contain; }
+.cnav { position: absolute; top: 50%; transform: translateY(-50%); width: 38px; height: 38px; border-radius: 99px; border: 0; background: rgba(255,255,255,.85); color: #1b1f1c; font-size: 1.4rem; line-height: 1; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,.25); }
+.cnav.prev { left: 8px; } .cnav.next { right: 8px; }
+.thumbs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+.thumbs button { flex: 0 0 56px; height: 56px; padding: 0; border: 2px solid transparent; border-radius: 10px; overflow: hidden; background: var(--chip); cursor: pointer; }
+.thumbs button.on { border-color: var(--spruce); }
+.thumbs img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.feats { margin: 6px 0 0; padding-left: 1.1em; display: grid; gap: 4px; }
+.sexpair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+.sexbox { background: var(--surface); border-radius: 10px; padding: 8px 10px; font-size: .88rem; }
+.sexbox p { margin: 2px 0 0; }
+.sexbox.on { margin-top: 10px; border: 2px solid var(--spruce); }
+@media (max-width: 360px) { .sexpair { grid-template-columns: 1fr; } }
