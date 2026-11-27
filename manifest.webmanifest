@@ -1,0 +1,16 @@
+{
+  "name": "Lajintunnistus",
+  "short_name": "Lajit",
+  "description": "Lajintunnistusharjoittelu",
+  "lang": "fi",
+  "start_url": "./#tanaan",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F3F5F1",
+  "theme_color": "#24513B",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

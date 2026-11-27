@@ -1,0 +1,26 @@
+name: Päivitä aineisto
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 3 1 * *"   # kuukauden 1. päivä
+permissions:
+  contents: write
+jobs:
+  sounds:
+    runs-on: ubuntu-latest
+    env:
+      XC_API_KEY: ${{ secrets.XC_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: node scripts/fetch_taxa.mjs
+      - run: node scripts/fetch_sounds.mjs
+        if: ${{ env.XC_API_KEY != '' }}
+      - name: Tallenna muutokset
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/sounds.json data/taxa.json
+          git diff --cached --quiet || git commit -m "Päivitä lajiaineisto ja äänitteet"
+          git push
