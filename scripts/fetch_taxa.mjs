@@ -3,8 +3,11 @@
 import { readFile, writeFile } from "node:fs/promises";
 const species = JSON.parse(await readFile(new URL("../data/species.json", import.meta.url), "utf8"));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const out = {};
+// Aiemmin haetut säilytetään; FULL=1 hakee kaikki uudelleen.
+let out = {};
+try { if (!process.env.FULL) out = JSON.parse(await readFile(new URL("../data/taxa.json", import.meta.url), "utf8")); } catch {}
 for (const sp of species) {
+  if (out[sp.id]) continue;
   const q = sp.q || sp.fi.replace(/\(.*?\)/g, "").trim();
   const words = q.split(" ").length;
   const rank = words === 3 ? "&rank=subspecies" : words === 2 ? "&rank=species" : "";
