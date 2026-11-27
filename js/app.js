@@ -51,6 +51,21 @@ function pickPhoto(list) {
   return obs.length ? pick(obs.slice(0, 24)) : null;
 }
 
+const badSounds = () => (st().badSounds || (st().badSounds = {}));
+const isBadSound = (x) => !!badSounds()[x.file];
+// Soitin + "huono äänite" -nappi; vaihtaa toiseen äänitteeseen samasta lajista.
+function mountPlayer(box, media) {
+  stopAudio();
+  box.innerHTML = playerHtml(media.sound) + `<button class="chip" type="button" data-badsnd style="margin-top:8px">Huono äänite, vaihda</button>`;
+  bindPlayer(box, media.sound);
+  box.querySelector("[data-badsnd]").onclick = () => {
+    badSounds()[media.sound.file] = 1; store.save();
+    const rest = (media.all || []).filter((x) => !isBadSound(x));
+    if (!rest.length) { toast("Muita äänitteitä ei ole"); box.querySelector("[data-badsnd]").remove(); return; }
+    media.sound = pick(rest); mountPlayer(box, media); toast("Äänite merkitty huonoksi, ei soiteta enää");
+  };
+}
+
 // ---------- lajit ----------
 function active() { return set().extraBirds ? COURSE.concat(EXTRA) : COURSE; }
 const inGroup = (sp, g) => g === "kaikki" || sp.g === g;
@@ -228,9 +243,9 @@ async function mediaFor(sp, mode, opts = {}) {
   const t = sp.taxonId ? { id: sp.taxonId } : await inat.taxon(sp);
   if (!t) return null;
   if (mode === "aani") {
-    let list = SOUNDS[sp.id] || [];
-    if (!list.length) list = await inat.sounds(t.id);
-    return list.length ? { sound: pick(list.slice(0, 12)), taxonId: t.id } : null;
+    let list = (SOUNDS[sp.id] || []).filter((x) => !isBadSound(x));
+    if (!list.length) list = (await inat.sounds(t.id)).filter((x) => !isBadSound(x));
+    return list.length ? { sound: pick(list.slice(0, 12)), taxonId: t.id, all: list } : null;
   }
   let ph = [];
   if (mode === "jalki") {
@@ -307,7 +322,7 @@ function renderIntro(it) {
       if (sp.modes.includes("aani")) {
         const s = await mediaFor(sp, "aani");
         const box = document.getElementById("snd");
-        if (box && s) { box.innerHTML = playerHtml(s.sound); bindPlayer(box, s.sound); }
+        if (box && s) mountPlayer(box, s);
       }
     } catch { const el = document.getElementById("m"); if (el) el.innerHTML = '<p class="muted sm">Ei verkkoyhteyttä</p>'; }
   })();
@@ -368,7 +383,7 @@ async function renderQuestion(it) {
     document.getElementById("skip").onclick = () => { session.i++; nextItem(); };
     return;
   }
-  if (it.mode === "aani") { m.innerHTML = playerHtml(media.sound); bindPlayer(m, media.sound); }
+  if (it.mode === "aani") mountPlayer(m, media);
   else { m.innerHTML = photoHtml(media.photo).replace(/^<div class="media">|<\/div>$/g, ""); document.getElementById("ctx").innerHTML = contextChips(media.photo) + flagBtn(); bindFlag(media, it); bindImgError(media, it); }
 
   const ans = document.getElementById("ans");
@@ -570,7 +585,7 @@ async function viewSpecies(id) {
   };
   document.getElementById("seasons").onclick = (e) => { const b = e.target.closest("[data-s]"); if (!b) return; document.querySelectorAll("#seasons .chip").forEach((x) => x.classList.toggle("on", x === b)); loadGal(b.dataset.s); };
   loadGal("");
-  if (sp.modes.includes("aani")) mediaFor(sp, "aani").then((s) => { const box = document.getElementById("snd"); if (box && s) { box.innerHTML = playerHtml(s.sound); bindPlayer(box, s.sound); } }).catch(() => {});
+  if (sp.modes.includes("aani")) mediaFor(sp, "aani").then((s) => { const box = document.getElementById("snd"); if (box && s) mountPlayer(box, s); }).catch(() => {});
   inat.histogram(t.id).then((h) => { const c = document.getElementById("chart"); if (c) { c.innerHTML = chartSvg(h); document.getElementById("pheno").textContent = phenoText(sp, h); } }).catch(() => { const c = document.getElementById("chart"); if (c) c.innerHTML = '<p class="sm muted">Ei saatavilla.</p>'; });
   inat.taxonDetails(t.id).then((d) => { const w = document.getElementById("wiki"); if (w && d.wiki) { w.hidden = false; w.innerHTML = `<h3>Wikipedia</h3><p class="wiki">${d.wiki}</p>${d.wikiUrl ? `<a class="sm" href="${esc(d.wikiUrl)}" target="_blank" rel="noopener">Lue lisää</a>` : ""}`; } }).catch(() => {});
   if (window.L) {
