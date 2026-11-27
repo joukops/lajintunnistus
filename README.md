@@ -1,5 +1,7 @@
 # Lajintunnistus
 
+**Avaa sovellus: [joukops.github.io/lajintunnistus](https://joukops.github.io/lajintunnistus/)**
+
 Lajintunnistusharjoittelu puhelimeen. 377 lajia (linnut, nisäkkäät, matelijat ja sammakot, kalat, hyönteiset, kasvit, sammalet, sienet, jäkälät) kuvista, äänistä ja jäljistä, kertausalgoritmilla.
 
 ## Ominaisuudet
