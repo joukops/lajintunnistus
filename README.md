@@ -10,13 +10,14 @@ Lajintunnistusharjoittelu puhelimeen. 377 lajia (linnut, nisäkkäät, matelijat
 - **Kysymystyypit**: kuva (kuukausi, sukupuoli ja paikka näkyvät), ääni (vain listan *-lajit ja ”vain äänestä” -lajit), jäljet ja jätökset (nisäkkäiden *-lajit), kasvien elinympäristöt.
 - **Tenttiharjoitus**: koe ilman vihjeitä, monivalinta tai kirjoitettu nimi, tulos ryhmittäin.
 - **Ryhmävälilehdet** kaikissa näkymissä. **Linnut**: valinnaisesti kaikki Suomessa säännöllisesti havaitut lajit (harvinaisuusraja asetuksista).
+- **Opetustila**: noin 10 kuvaa eri asuista ja kehitysvaiheista (pyyhkäisy, nipistyszoomaus), tuntomerkit listana ja koiras/naaras/nuori-valitsin lajeille, joilla sukupuolet eroavat selvästi.
 - **Lajikortti**: tuntomerkit, sekoitettavat lajit, kuvat vuodenajoittain, havainnot kuukausittain (muuttoajat), levinneisyyskartta, Wikipedia.
 - **Kartta**: tuoreimmat havainnot Suomesta tai Euroopasta (24 h / 7 vrk / 30 vrk), lajeittain tai ryhmittäin.
 - **Maastotila**: tumma, isot napit, listan lajit, joita tähän aikaan havaitaan; havaintojen kirjaus; offline-paketti.
 - Asennettava verkkosovellus (PWA), toimii offline-tilassa ladatuilla kuvilla.
 
 ## Tietolähteet
-- Lajilista: `scripts/lajilista.csv`, tuntomerkit `scripts/hints.py`.
+- Lajilista: `scripts/lajilista.csv`, tuntomerkit `scripts/hints.py` ja `scripts/features.py`.
 - Kuvat, havainnot, kartta, kuukausijakaumat: [iNaturalist API](https://api.inaturalist.org/v1/docs/) (ei avainta).
 - Äänet: [xeno-canto API v3](https://xeno-canto.org/explore/api) (avain) ja iNaturalist-äänitteet varalla.
 - Pohjakartta: OpenStreetMap.
