@@ -1,6 +1,7 @@
 import * as inat from "./inat.js";
 import * as srs from "./srs.js";
 import * as store from "./store.js";
+import { zoomable } from "./zoom.js";
 
 const GROUPS = [["kaikki", "Kaikki"], ["linnut", "Linnut"], ["nisakkaat", "Nisäkkäät"], ["matelijat", "Matelijat ja sammakot"], ["kalat", "Kalat"], ["hyonteiset", "Hyönteiset"], ["kasvit", "Kasvit"], ["sammalet", "Sammalet"], ["sienet", "Sienet"], ["jakalat", "Jäkälät"]];
 const GNAME = Object.fromEntries(GROUPS);
@@ -265,6 +266,7 @@ function bindFlag(media, it) {
 }
 function bindImgError(media, it) {
   const img = document.querySelector("#m img"); if (img) img.onerror = () => swapPhoto(media, it);
+  zoomable(document.getElementById("m"));
 }
 function contextChips(p) {
   const c = [];
@@ -300,6 +302,7 @@ function renderIntro(it) {
     try {
       const m = sp.modes.includes("kuva") || !sp.modes.includes("aani") ? await mediaFor(sp, "kuva") : null;
       const el = document.getElementById("m");
+      if (el && m) zoomable(el);
       if (el) el.innerHTML = m ? `<img src="${esc(m.photo.url)}" alt="${esc(name(sp))}" referrerpolicy="no-referrer">` : `<p class="muted sm">${sp.modes.includes("kuva") ? "Kuvaa ei löytynyt" : "Tämä laji tunnistetaan äänestä"}</p>`;
       if (sp.modes.includes("aani")) {
         const s = await mediaFor(sp, "aani");
@@ -431,7 +434,7 @@ function showAfter(it, media, correct, chosen) {
   document.getElementById("next").focus({ preventScroll: true });
   after.scrollIntoView({ behavior: "smooth", block: "nearest" });
   const ri = document.getElementById("revealimg");
-  if (ri) inat.taxon(sp).then((t) => { if (t && t.photo) ri.innerHTML = `<img src="${esc(t.photo)}" alt="${esc(name(sp))}" referrerpolicy="no-referrer">`; else ri.remove(); }).catch(() => ri.remove());
+  if (ri) inat.taxon(sp).then((t) => { if (t && t.photo) { ri.innerHTML = `<img src="${esc(t.photo)}" alt="${esc(name(sp))}" referrerpolicy="no-referrer">`; zoomable(ri); } else ri.remove(); }).catch(() => ri.remove());
 }
 
 function finishSession() {
@@ -552,14 +555,16 @@ async function viewSpecies(id) {
   try { t = sp.taxonId ? { id: sp.taxonId, photo: sp.photo } : await inat.taxon(sp); } catch { t = null; }
   const hero = document.getElementById("hero"); if (!hero) return;
   if (!t) { hero.innerHTML = '<p class="muted sm" style="padding:16px">Lajin tietoja ei saatu ladattua. Tarkista verkkoyhteys.</p>'; return; }
-  hero.innerHTML = t.photo ? `<img src="${esc(t.photo)}" alt="${esc(name(sp))}" referrerpolicy="no-referrer">` : "";
+  hero.innerHTML = t.photo ? `<img src="${esc(t.photo.replace("/medium.", "/large."))}" alt="${esc(name(sp))}" referrerpolicy="no-referrer">` : "";
+  zoomable(hero);
   const loadGal = async (s) => {
     const gal = document.getElementById("gal"); if (!gal) return; gal.innerHTML = spinner;
     try {
       const season = SEASONS.find((x) => x[0] === s);
       const ph = s === "jalki" ? await inat.photos(t.id, { evidence: 26 }) : s === "uloste" ? await inat.photos(t.id, { evidence: 25 }) : await inat.photos(t.id, season ? { month: season[2].join(",") } : {});
       const list = (s ? ph : (await inat.curatedPhotos(t.id).catch(() => [])).concat(ph)).filter((p) => !isBlocked(p)).slice(0, 14);
-      gal.innerHTML = list.length ? list.map((p, i) => `<figure><img loading="lazy" src="${esc(p.url.replace("/large.", "/medium."))}" alt="" referrerpolicy="no-referrer"><figcaption class="xs muted">${esc([p.curated ? "Valittu kuva" : "", p.month ? cap(inat.monthName(p.month)) : "", ...(p.tags || []).filter((x) => x !== "eliö"), p.place].filter(Boolean).join(" · "))}<br>${esc(p.att || "")}<br><button class="chip" data-bad="${i}" type="button" style="margin-top:4px">Huono kuva</button></figcaption></figure>`).join("") : '<p class="sm muted">Ei kuvia tällä rajauksella.</p>';
+      gal.innerHTML = list.length ? list.map((p, i) => `<figure><div class="gz"><img loading="lazy" src="${esc(p.url)}" alt="" referrerpolicy="no-referrer"></div><figcaption class="xs muted">${esc([p.curated ? "Valittu kuva" : "", p.month ? cap(inat.monthName(p.month)) : "", ...(p.tags || []).filter((x) => x !== "eliö"), p.place].filter(Boolean).join(" · "))}<br>${esc(p.att || "")}<br><button class="chip" data-bad="${i}" type="button" style="margin-top:4px">Huono kuva</button></figcaption></figure>`).join("") : '<p class="sm muted">Ei kuvia tällä rajauksella.</p>';
+      gal.querySelectorAll(".gz").forEach(zoomable);
       gal.querySelectorAll("[data-bad]").forEach((b) => b.onclick = () => { blockPhoto(list[+b.dataset.bad]); b.closest("figure").remove(); toast("Kuvaa ei näytetä enää"); });
     } catch { gal.innerHTML = '<p class="sm muted">Kuvia ei saatu ladattua.</p>'; }
   };

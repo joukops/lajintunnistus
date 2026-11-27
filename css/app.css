@@ -113,7 +113,12 @@ p { margin: 0; }
 .hero img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .gallery { display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x mandatory; }
 .gallery figure { margin: 0; flex: 0 0 72%; max-width: 320px; scroll-snap-align: start; display: grid; gap: 4px; }
-.gallery img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 12px; background: var(--chip); }
+.gallery .gz { border-radius: 12px; overflow: hidden; aspect-ratio: 4 / 3; background: #0E1511; }
+.gallery img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.zoombox { touch-action: pan-y; overflow: hidden; position: relative; user-select: none; -webkit-user-select: none; }
+.zoombox.zoomed { touch-action: none; cursor: grab; }
+.zoombox img { transform-origin: center; will-change: transform; -webkit-user-drag: none; }
+.zoombox.zoomed .att { opacity: 0; }
 .chart svg { width: 100%; height: auto; display: block; }
 .minimap { height: 220px; border-radius: 12px; overflow: hidden; }
 .wiki { font-size: .92rem; }
