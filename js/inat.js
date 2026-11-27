@@ -110,20 +110,30 @@ function placeShort(o) {
   const parts = o.place_guess.split(",").map((s) => s.trim()).filter(Boolean);
   return parts.slice(-2).join(", ");
 }
-function bigPhoto(url) { return url.replace(/\/(square|small|thumb)\./, "/medium."); }
+function bigPhoto(url, size = "large") { return url.replace(/\/(square|small|thumb|medium)\./, `/${size}.`); }
+
+// Kuratoidut kuvat: iNaturalistin lajisivun valitut kuvat (yleensä parhaat).
+export async function curatedPhotos(taxonId) {
+  const r = await get(`/taxa/${taxonId}`, { locale: "fi" }, 30 * 864e5);
+  const t = r.results[0] || {};
+  return (t.taxon_photos || []).map((p) => ({ url: bigPhoto(p.photo.url || p.photo.medium_url), att: p.photo.attribution, curated: true, tags: [], month: null, place: "" }));
+}
 
 // Havaintokuvat: Suomi ensin, tarvittaessa Eurooppa. evidence: 26 jälki, 25 uloste.
 export async function photos(taxonId, { evidence, month } = {}) {
-  const base = { taxon_id: taxonId, photos: true, quality_grade: "research", per_page: 40, order_by: "votes", locale: "fi" };
-  if (evidence) Object.assign(base, { term_id: 22, term_value_id: evidence, quality_grade: "any" });
+  // Suosituimmat (suosikiksi merkityt) tutkimustason havainnot, vain eliö itse (ei jälkiä tms.).
+  const base = { taxon_id: taxonId, photos: true, quality_grade: "research", per_page: 40, order_by: "votes", locale: "fi", popular: true, captive: false };
+  if (evidence) Object.assign(base, { term_id: 22, term_value_id: evidence, quality_grade: "any", popular: undefined });
   if (month) base.month = month;
   let all = [];
-  for (const place of evidence ? [PLACE_EU, null] : [PLACE_FI, PLACE_EU]) {
-    const r = await get("/observations", { ...base, place_id: place || undefined });
-    all = all.concat(r.results);
-    if (all.length >= 8) break;
+  const tries = evidence ? [[PLACE_EU, true], [null, true]] : [[PLACE_FI, true], [PLACE_EU, true], [PLACE_FI, false]];
+  for (const [place, pop] of tries) {
+    const r = await get("/observations", { ...base, place_id: place || undefined, popular: evidence ? undefined : pop || undefined });
+    all = all.concat(r.results.filter((o) => !all.some((x) => x.id === o.id)));
+    if (all.length >= 12) break;
   }
-  return all.flatMap((o) => (o.photos || []).slice(0, 2).map((p) => ({
+  // vain havainnon ensimmäinen kuva: havainnoija valitsee sen yleensä parhaaksi
+  return all.flatMap((o) => (o.photos || []).slice(0, 1).map((p) => ({
     url: bigPhoto(p.url), att: p.attribution, month: o.observed_on_details ? o.observed_on_details.month : null,
     tags: annoText(o), place: placeShort(o), obsUrl: o.uri, license: p.license_code,
   })));

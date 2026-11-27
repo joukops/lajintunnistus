@@ -37,6 +37,19 @@ const icon = {
   prog: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
 };
 
+// ---------- huonot kuvat ----------
+const blocked = () => (st().badPhotos || (st().badPhotos = {}));
+const photoKey = (url) => (url.match(/photos\/(\d+)\//) || [null, url])[1];
+const isBlocked = (p) => !!blocked()[photoKey(p.url)];
+function blockPhoto(p) { blocked()[photoKey(p.url)] = 1; store.save(); }
+function pickPhoto(list) {
+  const ok = list.filter((p) => !isBlocked(p));
+  const cur = ok.filter((p) => p.curated), obs = ok.filter((p) => !p.curated);
+  // kaksi kolmasosaa kuratoiduista kuvista, loput suosituista havainnoista (vuodenajat, puvut)
+  if (cur.length && (!obs.length || Math.random() < 0.66)) return pick(cur);
+  return obs.length ? pick(obs.slice(0, 24)) : null;
+}
+
 // ---------- lajit ----------
 function active() { return set().extraBirds ? COURSE.concat(EXTRA) : COURSE; }
 const inGroup = (sp, g) => g === "kaikki" || sp.g === g;
@@ -223,11 +236,35 @@ async function mediaFor(sp, mode, opts = {}) {
     ph = await inat.photos(t.id, { evidence: Math.random() < 0.6 ? 26 : 25 });
     if (!ph.length) ph = await inat.photos(t.id, { evidence: 26 });
     if (!ph.length) ph = await inat.photos(t.id, { evidence: 25 });
-  } else ph = await inat.photos(t.id, opts);
-  return ph.length ? { photo: pick(ph.slice(0, 30)), taxonId: t.id } : null;
+    if (!ph.length) return null;
+    const p = pick(ph.filter((x) => !isBlocked(x)).slice(0, 30));
+    return p ? { photo: p, taxonId: t.id, all: ph } : null;
+  }
+  const [cur, obs] = await Promise.all([inat.curatedPhotos(t.id).catch(() => []), inat.photos(t.id, opts).catch(() => [])]);
+  const p = pickPhoto(cur.concat(obs));
+  return p ? { photo: p, taxonId: t.id, all: cur.concat(obs) } : null;
 }
 function photoHtml(p) {
   return `<div class="media"><img src="${esc(p.url)}" alt="Havaintokuva" referrerpolicy="no-referrer"><div class="att">${esc(p.att || "")}</div></div>`;
+}
+// Vaihda kuva toiseen (huono kuva tai lataus epäonnistui).
+function swapPhoto(media, it) {
+  const next = pickPhoto((media.all || []).filter((p) => p.url !== media.photo.url));
+  if (!next) return false;
+  media.photo = next;
+  const m = document.getElementById("m");
+  if (m) { m.innerHTML = photoHtml(next).replace(/^<div class="media">|<\/div>$/g, ""); bindImgError(media, it); }
+  const ctx = document.getElementById("ctx"); if (ctx) ctx.innerHTML = contextChips(next) + flagBtn();
+  bindFlag(media, it);
+  return true;
+}
+const flagBtn = () => `<button class="chip" id="flag" type="button" style="margin-top:8px">Huono kuva, vaihda</button>`;
+function bindFlag(media, it) {
+  const b = document.getElementById("flag"); if (!b) return;
+  b.onclick = () => { blockPhoto(media.photo); if (!swapPhoto(media, it)) { b.remove(); toast("Muita kuvia ei ole"); } else toast("Kuva merkitty huonoksi, ei näytetä enää"); };
+}
+function bindImgError(media, it) {
+  const img = document.querySelector("#m img"); if (img) img.onerror = () => swapPhoto(media, it);
 }
 function contextChips(p) {
   const c = [];
@@ -329,7 +366,7 @@ async function renderQuestion(it) {
     return;
   }
   if (it.mode === "aani") { m.innerHTML = playerHtml(media.sound); bindPlayer(m, media.sound); }
-  else { m.innerHTML = photoHtml(media.photo).replace(/^<div class="media">|<\/div>$/g, ""); document.getElementById("ctx").innerHTML = contextChips(media.photo); }
+  else { m.innerHTML = photoHtml(media.photo).replace(/^<div class="media">|<\/div>$/g, ""); document.getElementById("ctx").innerHTML = contextChips(media.photo) + flagBtn(); bindFlag(media, it); bindImgError(media, it); }
 
   const ans = document.getElementById("ans");
   const done = (correct, chosenLabel) => {
@@ -521,7 +558,9 @@ async function viewSpecies(id) {
     try {
       const season = SEASONS.find((x) => x[0] === s);
       const ph = s === "jalki" ? await inat.photos(t.id, { evidence: 26 }) : s === "uloste" ? await inat.photos(t.id, { evidence: 25 }) : await inat.photos(t.id, season ? { month: season[2].join(",") } : {});
-      gal.innerHTML = ph.length ? ph.slice(0, 12).map((p) => `<figure><img loading="lazy" src="${esc(p.url)}" alt="" referrerpolicy="no-referrer"><figcaption class="xs muted">${esc([p.month ? cap(inat.monthName(p.month)) : "", ...(p.tags || []).filter((x) => x !== "eliö"), p.place].filter(Boolean).join(" · "))}<br>${esc(p.att || "")}</figcaption></figure>`).join("") : '<p class="sm muted">Ei kuvia tällä rajauksella.</p>';
+      const list = (s ? ph : (await inat.curatedPhotos(t.id).catch(() => [])).concat(ph)).filter((p) => !isBlocked(p)).slice(0, 14);
+      gal.innerHTML = list.length ? list.map((p, i) => `<figure><img loading="lazy" src="${esc(p.url.replace("/large.", "/medium."))}" alt="" referrerpolicy="no-referrer"><figcaption class="xs muted">${esc([p.curated ? "Valittu kuva" : "", p.month ? cap(inat.monthName(p.month)) : "", ...(p.tags || []).filter((x) => x !== "eliö"), p.place].filter(Boolean).join(" · "))}<br>${esc(p.att || "")}<br><button class="chip" data-bad="${i}" type="button" style="margin-top:4px">Huono kuva</button></figcaption></figure>`).join("") : '<p class="sm muted">Ei kuvia tällä rajauksella.</p>';
+      gal.querySelectorAll("[data-bad]").forEach((b) => b.onclick = () => { blockPhoto(list[+b.dataset.bad]); b.closest("figure").remove(); toast("Kuvaa ei näytetä enää"); });
     } catch { gal.innerHTML = '<p class="sm muted">Kuvia ei saatu ladattua.</p>'; }
   };
   document.getElementById("seasons").onclick = (e) => { const b = e.target.closest("[data-s]"); if (!b) return; document.querySelectorAll("#seasons .chip").forEach((x) => x.classList.toggle("on", x === b)); loadGal(b.dataset.s); };

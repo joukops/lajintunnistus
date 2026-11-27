@@ -76,7 +76,8 @@ p { margin: 0; }
 .progress { height: 6px; border-radius: 99px; background: var(--chip); overflow: hidden; }
 .progress i { display: block; height: 100%; background: var(--spruce); transition: width .3s; }
 .media { position: relative; border-radius: var(--r); overflow: hidden; background: var(--chip); aspect-ratio: 4 / 3; max-width: 100%; display: grid; place-items: center; }
-.media img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.media { background: #0E1511; }
+.media img { width: 100%; height: 100%; object-fit: contain; display: block; }
 .media .att { position: absolute; left: 0; right: 0; bottom: 0; padding: 14px 10px 6px; font-size: .66rem; color: #fff; background: linear-gradient(transparent, rgba(0,0,0,.6)); }
 .opts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .opt { background: var(--surface); border: 1.5px solid var(--line); border-radius: 14px; padding: 14px 8px; font-weight: 600; cursor: pointer; text-align: center; min-height: 56px; }
