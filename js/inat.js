@@ -82,7 +82,8 @@ export async function taxon(sp) {
   const hit = cacheGet(key, 90 * 864e5);
   if (hit) return hit;
   const q = sp.q || sp.fi.replace(/\(.*?\)/g, "").trim();
-  const r = await get("/taxa", { q, locale: "fi", per_page: 10, is_active: true }, 90 * 864e5);
+  const words = q.split(" ").length;
+  const r = await get("/taxa", { q, locale: "fi", per_page: 30, is_active: true, rank: words === 3 ? "subspecies" : words === 2 ? "species" : undefined }, 90 * 864e5);
   let best = r.results.find((t) => t.name.toLowerCase() === q.toLowerCase()) || r.results[0];
   if (!best) return null;
   const t = { id: best.id, name: best.name, rank: best.rank, fi: best.preferred_common_name || "", photo: best.default_photo ? best.default_photo.medium_url : null, attribution: best.default_photo ? best.default_photo.attribution : "", count: best.observations_count };

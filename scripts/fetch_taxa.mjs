@@ -6,7 +6,9 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const out = {};
 for (const sp of species) {
   const q = sp.q || sp.fi.replace(/\(.*?\)/g, "").trim();
-  const url = `https://api.inaturalist.org/v1/taxa?q=${encodeURIComponent(q)}&locale=fi&per_page=10&is_active=true`;
+  const words = q.split(" ").length;
+  const rank = words === 3 ? "&rank=subspecies" : words === 2 ? "&rank=species" : "";
+  const url = `https://api.inaturalist.org/v1/taxa?q=${encodeURIComponent(q)}&locale=fi&per_page=30&is_active=true${rank}`;
   const res = await fetch(url, { headers: { "User-Agent": "lajintunnistus-build" } });
   if (!res.ok) { console.warn(sp.fi, res.status); await sleep(3000); continue; }
   const r = (await res.json()).results;
